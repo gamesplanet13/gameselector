@@ -75,6 +75,7 @@
 </div>
 <main class="page-shell">
 <div class="subtitle">PS4 Game List – Select Your Favorite Games</div>
+<section aria-label="Game loading prices" style="margin:0 0 12px;padding:10px 12px;background:#121826;border:1px solid #26334b;border-radius:10px;font-size:13px;line-height:1.6"><strong style="color:#57e5a0">Up to 60GB: ₹300 · Above 60GB: ₹500 per game. Updates included; no extra update charge.</strong><div>Full PS4 game loading: 500GB ₹1,600 · 1TB ₹3,000.</div><div style="color:#9ca9bd">Loading charges only; storage hardware not included. Full-storage packages are separate from individual game selections.</div></section>
 <div class="form-grid">
 <input id="customerName" autocomplete="name" placeholder="Customer Name" type="text"/>
 <input id="customerMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="Mobile Number" type="tel"/>
@@ -1778,6 +1779,8 @@
 ];
 
   const SELECTION_STORAGE_KEY = "gamesPlanet.ps4.merged.catalog20261027.v4";
+  function gpGamePrice(game) { return game.size <= 60 ? 300 : 500; }
+  function gpSelectedPrice() { return selectedGames.reduce((sum, i) => sum + gpGamePrice(games[i]), 0); }
   let selectedGames = [];
 
   try {
@@ -1891,9 +1894,13 @@
       const size = document.createElement("span");
       size.className = "game-size";
       size.textContent = `${game.size} GB • ${getGameCategory(game)} • ${playerInfo.label}`;
+      const price = document.createElement("span");
+      price.style.cssText = "display:block;color:#57e5a0;font-size:12px;font-weight:700;margin-top:3px";
+      price.textContent = "₹" + gpGamePrice(game);
       item.append(name);
       if (game.originalName) item.append(original);
       item.append(size);
+      item.append(price);
       item.onclick = () => toggleGame(index, item);
       item.onkeydown = event => {
         if (event.key === "Enter" || event.key === " ") {
@@ -1932,7 +1939,7 @@
     const selectedCount = selectedGames.length;
     const selectedSize = selectedGames.reduce((sum, i) => sum + games[i].size, 0).toFixed(2);
     document.getElementById("summaryInfo").innerText =
-      `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB)`;
+      `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB) | Loading total: ₹${gpSelectedPrice().toLocaleString("en-IN")}`;
   }
 
   function printPlainText() {
@@ -1940,9 +1947,9 @@
     const mobile = document.getElementById("customerMobile").value;
     const totalGames = selectedGames.length;
     const totalSize = selectedGames.reduce((sum, i) => sum + games[i].size, 0).toFixed(2);
-    let list = selectedGames.map((i, idx) => `${idx + 1}. ${games[i].name} (${games[i].size} GB)`).join("\n");
+    let list = selectedGames.map((i, idx) => `${idx + 1}. ${games[i].name} (${games[i].size} GB) - Rs. ${gpGamePrice(games[i])}`).join("\n");
 
-    let content = `Name: ${name}\nMobile: ${mobile}\nTotal Games: ${totalGames} | Total Size: ${totalSize} GB\n\n${list}\n\nSend this list to Games Planet for installation.`;
+    let content = `Name: ${name}\nMobile: ${mobile}\nTotal Games: ${totalGames} | Total Size: ${totalSize} GB | Loading: Rs. ${gpSelectedPrice()}\n\n${list}\n\nSend this list to Games Planet for installation.`;
 
     const win = window.open('', '', 'width=800,height=600');
     win.document.write(`<pre style="font-size: 14px; font-family: monospace;">${content}</pre>`);
@@ -1961,10 +1968,10 @@
     doc.setFontSize(12);
     doc.text(`Name: ${name}`, 10, y); y += 7;
     doc.text(`Mobile: ${mobile}`, 10, y); y += 7;
-    doc.text(`Total Games: ${totalGames} | Total Size: ${totalSize} GB`, 10, y); y += 10;
+    doc.text(`Total Games: ${totalGames} | Total Size: ${totalSize} GB | Loading: Rs. ${gpSelectedPrice()}`, 10, y); y += 10;
 
     selectedGames.forEach((i, idx) => {
-      const gameLine = `${idx + 1}. ${games[i].name} (${games[i].size} GB)`;
+      const gameLine = `${idx + 1}. ${games[i].name} (${games[i].size} GB) - Rs. ${gpGamePrice(games[i])}`;
       doc.text(gameLine, 10, y);
       y += 7;
       if (y > 280) { doc.addPage(); y = 10; }
@@ -2052,7 +2059,7 @@ updateSummary = function() {
   const selectedCount = selectedGames.length;
   const selectedSize = selectedGames.reduce((sum, i) => sum + games[i].size, 0).toFixed(2);
   document.getElementById("summaryInfo").innerText =
-    `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB)`;
+    `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB) | Loading total: ₹${gpSelectedPrice().toLocaleString("en-IN")}`;
 
   const storage = getStorageLimit();
   const percent = (selectedSize / storage) * 100;
@@ -2154,9 +2161,9 @@ function generateExportText() {
 
   let message = `Name: ${name}\nMobile: ${mobile}\nTotal Games Selected: ${selected.length}\nTotal Size: ${selected.reduce((s, g) => s + g.size, 0).toFixed(2)} GB\n\n`;
   selected.forEach((g, i) => {
-    message += `${i + 1}. ${g.name}\n`;
+    message += `${i + 1}. ${g.name} (${g.size} GB) - Rs. ${gpGamePrice(g)}\n`;
   });
-  message += "\nPlease install these games in my USB or device.";
+  message += `\nTotal loading charges (individual games): Rs. ${gpSelectedPrice()}\nPlease install these games in my USB or device.`;
   return message;
 }
 
