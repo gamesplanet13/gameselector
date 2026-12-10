@@ -497,9 +497,10 @@ function generateExportText() {
 
   let message = `Storage: ${storage.options[storage.selectedIndex].text}\nName: ${name}\nMobile: ${mobile}\nTotal Games Selected: ${selected.length}\nTotal Size: ${selected.reduce((s, g) => s + g.size, 0).toFixed(2)} GB\n\n`;
   selected.forEach((g, i) => {
-    message += `${i + 1}. ${g.name} (${g.size} GB) - Rs. ${gpGamePrice(g)}\n`;
+    message += `${i + 1}. ${g.name}\n`;
   });
-  message += `\nTotal loading charges (individual games): Rs. ${gpSelectedPrice()}\nPlease install these games in my USB or device.`;
+  message += "\nPlease install these games in my USB or device.";
+  message += `\n\nTotal Price: ₹${gpSelectedPrice().toLocaleString("en-IN")}`;
   return message;
 }
 
