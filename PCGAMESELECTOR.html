@@ -64,6 +64,7 @@ function filterGames() {
 <h1 class="flash" style="font-family: 'Orbitron', sans-serif; color: white; font-size: 32px; margin: 0;">GAMES PLANET</h1>
 </div>
 <div style="text-align:center; margin-top:10px; font-size:18px; font-weight:bold; white-space:nowrap;">PC Game List - Select your favorite games</div>
+<div style="text-align:center;margin:10px auto;padding:10px;border:1px solid #b9d9c5;border-radius:8px;background:#eaf7ef;color:#14532d;font-weight:bold">PC Game Loading: ₹6 per GB</div>
 <div style="text-align: center; margin-bottom: 1em;">
 <input id="customerName" placeholder="Customer Name" style="padding: 5px; width: 200px; margin-right: 10px;" type="text"/>
 <input id="customerMobile" placeholder="Mobile Number" style="padding: 5px; width: 150px; margin-right: 10px;" type="text"/>
@@ -467,6 +468,9 @@ function filterGames() {
 { name: "win10aiomultix86x64feb2020preactivated", size: 6.3, category: "Unknown", sizeGroup: "5-10GB", gameID: "" },
 ];
 
+  function gpGamePricePaise(game) { return Math.round(game.size * 600); }
+  function gpSelectedPricePaise() { return selectedGames.reduce((sum, i) => sum + gpGamePricePaise(games[i]), 0); }
+  function gpFormatPrice(paise) { return (paise / 100).toLocaleString("en-IN", {maximumFractionDigits:2}); }
   let selectedGames = [];
 
   function renderGames() {
@@ -477,6 +481,10 @@ function filterGames() {
       item.className = "game-item";
       const displayName = game.name.replace(/\.iso$/i, "").replace(/\.ISO$/i, "");
     item.innerText = `${displayName} - ${game.size} GB`;
+      const price = document.createElement("span");
+      price.style.cssText = "display:block;color:#087044;font-size:13px;font-weight:bold;margin-top:4px";
+      price.textContent = "₹" + gpFormatPrice(gpGamePricePaise(game));
+      item.appendChild(price);
       item.onclick = () => toggleGame(index, item);
       list.appendChild(item);
     });
@@ -501,7 +509,7 @@ function filterGames() {
     const selectedCount = selectedGames.length;
     const selectedSize = selectedGames.reduce((sum, i) => sum + games[i].size, 0).toFixed(2);
     document.getElementById("summaryInfo").innerText =
-      `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB)`;
+      `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB) | Total Price: ₹${gpFormatPrice(gpSelectedPricePaise())}`;
   }
 
   function printPlainText() {
@@ -509,9 +517,9 @@ function filterGames() {
     const mobile = document.getElementById("customerMobile").value;
     const totalGames = selectedGames.length;
     const totalSize = selectedGames.reduce((sum, i) => sum + games[i].size, 0).toFixed(2);
-    let list = selectedGames.map((i, idx) => `${idx + 1}. ${games[i].name} (${games[i].size} GB)`).join("\n");
+    let list = selectedGames.map((i, idx) => `${idx + 1}. ${games[i].name} (${games[i].size} GB) - Rs. ${gpFormatPrice(gpGamePricePaise(games[i]))}`).join("\n");
 
-    let content = `Name: ${name}\nMobile: ${mobile}\nTotal Games: ${totalGames} | Total Size: ${totalSize} GB\n\n${list}\n\nSend this list to Games Planet for installation.`;
+    let content = `Name: ${name}\nMobile: ${mobile}\nTotal Games: ${totalGames} | Total Size: ${totalSize} GB | Total Price: Rs. ${gpFormatPrice(gpSelectedPricePaise())}\n\n${list}\n\nSend this list to Games Planet for installation.`;
 
     const win = window.open('', '', 'width=800,height=600');
     win.document.write(`<pre style="font-size: 14px; font-family: monospace;">${content}</pre>`);
@@ -530,10 +538,10 @@ function filterGames() {
     doc.setFontSize(12);
     doc.text(`Name: ${name}`, 10, y); y += 7;
     doc.text(`Mobile: ${mobile}`, 10, y); y += 7;
-    doc.text(`Total Games: ${totalGames} | Total Size: ${totalSize} GB`, 10, y); y += 10;
+    doc.text(`Total Games: ${totalGames} | Total Size: ${totalSize} GB | Total Price: Rs. ${gpFormatPrice(gpSelectedPricePaise())}`, 10, y); y += 10;
 
     selectedGames.forEach((i, idx) => {
-      const gameLine = `${idx + 1}. ${games[i].name} (${games[i].size} GB)`;
+      const gameLine = `${idx + 1}. ${games[i].name} (${games[i].size} GB) - Rs. ${gpFormatPrice(gpGamePricePaise(games[i]))}`;
       doc.text(gameLine, 10, y);
       y += 7;
       if (y > 280) { doc.addPage(); y = 10; }
@@ -628,7 +636,7 @@ updateSummary = function() {
   const selectedCount = selectedGames.length;
   const selectedSize = selectedGames.reduce((sum, i) => sum + games[i].size, 0).toFixed(2);
   document.getElementById("summaryInfo").innerText =
-    `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB)`;
+    `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB) | Total Price: ₹${gpFormatPrice(gpSelectedPricePaise())}`;
 
   const storage = parseFloat(document.getElementById("storageSize").value) || 0;
   const percent = (selectedSize / storage) * 100;
@@ -682,6 +690,7 @@ function generateExportText() {
     message += `${i + 1}. ${g.name}\n`;
   });
   message += "\nPlease install these games in my USB or device.";
+  message += `\n\nTotal Price: ₹${gpFormatPrice(gpSelectedPricePaise())}`;
   return message;
 }
 
