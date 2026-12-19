@@ -3,7 +3,7 @@
 <html data-cover-platform="ps3" lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
 <title>PS3 Game Selector – Games Planet</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&amp;display=swap" rel="stylesheet"/>
@@ -66,6 +66,27 @@
     }
     @media (max-width: 360px) { .footer button { font-size:11px; } }
     @media (prefers-reduced-motion: reduce) { .flash { animation:none; } .game-item { transition:none; } }
+  
+    /* Mobile viewport lock: vertical scrolling only, responsive controls. */
+    *, *::before, *::after { box-sizing:border-box; }
+    html, body { width:100%; max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+    body { overflow-wrap:anywhere; padding-bottom:calc(var(--gp-fixed-footer-height, 178px) + 16px); }
+    .page-shell, .game-list, .game-item, .footer, .footer-actions, .more-menu, .form-grid, .filter-grid { min-width:0; max-width:100%; }
+    .game-list, .game-item { touch-action:pan-y; overflow-wrap:anywhere; }
+    input, select, textarea { min-width:0; max-width:100%; font-size:16px; }
+    button { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+    img, video, iframe { max-width:100%; }
+    .footer { max-height:50vh; max-height:50dvh; overflow-x:hidden; overflow-y:auto; overscroll-behavior-x:none; touch-action:pan-y; }
+    .footer .info-line { white-space:normal; overflow-wrap:anywhere; }
+    h1 { overflow-wrap:anywhere; font-size:clamp(20px, 7vw, 32px)!important; }
+    @media (max-width:680px) { .game-list { grid-template-columns:minmax(0,1fr); } }
+    .gp-game-name-row { display:flex; gap:7px; align-items:center; max-width:100%; min-width:0; }
+    .gp-game-name-row .game-name { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .gp-cover-button { flex:0 0 32px; width:32px; height:32px; padding:0; border:1px solid #8190a7; border-radius:7px; background:#25344c; color:#fff; font-size:16px; line-height:1; display:grid; place-items:center; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+    .gp-cover-button:active { background:#1768df; }
+    .gp-cover-button:focus-visible { outline:2px solid #2d7dff; outline-offset:2px; }
+    .gp-package-summary { background:#153326; border:1px solid #2f805a; color:#c4f5d5; max-width:680px; margin:0 auto 5px; padding:6px 8px; border-radius:8px; font-size:12px; line-height:1.35; text-align:center; }
+    .gp-package-summary[hidden] { display:none; }
   </style>
 </head>
 <body>
@@ -74,7 +95,7 @@
 </div>
 <main class="page-shell">
 <div class="subtitle">PS3 Game List – Select Your Favorite Games</div>
-<section aria-label="Game loading prices" style="margin:0 0 12px;padding:10px 12px;background:#121826;border:1px solid #26334b;border-radius:10px;font-size:13px;line-height:1.6"><strong style="color:#57e5a0">Up to 20GB: ₹100 · Above 20GB up to 30GB: ₹150 · Above 30GB: ₹200 per game</strong><div>Full 500GB PS3 game loading: ₹3,000.</div><div style="color:#9ca9bd">Loading charges only; storage hardware not included. Full-storage packages are separate from individual game selections.</div></section>
+<section aria-label="Game loading prices" style="margin:0 0 12px;padding:10px 12px;background:#121826;border:1px solid #26334b;border-radius:10px;font-size:13px;line-height:1.6"><strong style="color:#57e5a0">Up to 20GB: ₹100 · Above 20GB up to 30GB: ₹150 · Above 30GB: ₹200 per game</strong><div>Full 500GB PS3 game loading: ₹3,000.</div><div style="color:#9ca9bd">Loading charges only; storage hardware not included. For multiple games, the applicable full-storage loading rate is the maximum charge. Add more games within the selected storage at no extra charge once that rate is reached.</div></section>
 <div class="form-grid">
 <input id="customerName" autocomplete="name" placeholder="Customer Name" type="text"/>
 <input id="customerMobile" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="Mobile Number" type="tel"/>
@@ -125,6 +146,7 @@
 </main>
 <div class="footer">
 <div class="info-line" id="summaryInfo"></div>
+<div class="gp-package-summary" id="gpPackageSummary" role="status" aria-live="polite" hidden></div>
 <div class="info-line" id="storageBarInfo" style="font-size: 10px; color: #666;"></div>
 <div class="more-menu" id="moreMenu" hidden>
   <button onclick="printPlainText()">Print</button>
@@ -1480,7 +1502,37 @@
 
   const SELECTION_STORAGE_KEY = "gamesPlanet.ps3.selectedGames.v1";
   function gpGamePrice(game) { return game.size <= 20 ? 100 : game.size <= 30 ? 150 : 200; }
-  function gpSelectedPrice() { return selectedGames.reduce((sum, i) => sum + gpGamePrice(games[i]), 0); }
+  const GP_FULL_PACKS = {"400":[500,3000],"450":[500,3000]};
+  function gpPriceDetails() {
+    const regular = selectedGames.reduce((sum, i) => sum + gpGamePrice(games[i]), 0);
+    const used = selectedGames.reduce((sum, i) => sum + games[i].size, 0);
+    const pack = GP_FULL_PACKS[document.getElementById("storageProfile").value] || null;
+    const withinStorage = used <= getStorageLimit() + 1e-9;
+    const applied = Boolean(pack && selectedGames.length > 1 && withinStorage && regular >= pack[1]);
+    const total = applied ? pack[1] : regular;
+    return {regular, pack, withinStorage, applied, total, discount:regular-total};
+  }
+  function gpSelectedPrice() { return gpPriceDetails().total; }
+  function gpPackLabel(pack) { return typeof pack[0] === "number" ? pack[0] + "GB" : pack[0]; }
+  function gpRupees(value) { return "₹" + value.toLocaleString("en-IN"); }
+  function gpUpdatePackageSummary() {
+    const el = document.getElementById("gpPackageSummary");
+    const p = gpPriceDetails();
+    el.hidden = selectedGames.length < 2;
+    if (el.hidden) return;
+    if (!p.withinStorage) { el.textContent = "Selection exceeds storage. Remove games or choose larger storage."; return; }
+    if (!p.pack) { el.textContent = "No full-pack rate set for this storage. Individual game rates apply."; return; }
+    const pack = gpPackLabel(p.pack) + " full pack: " + gpRupees(p.pack[1]);
+    if (p.applied) {
+      el.textContent = "Regular total: " + gpRupees(p.regular) + " · " + pack + " · Discount: " + gpRupees(p.discount) + " · Pay: " + gpRupees(p.total) + ". Add more games within storage at no extra charge.";
+    } else {
+      el.textContent = "Regular total: " + gpRupees(p.regular) + " · " + pack + " (maximum charge). " + gpRupees(p.pack[1] - p.regular) + " until pack rate.";
+    }
+  }
+  function gpDiscountExportLine() {
+    const p = gpPriceDetails();
+    return p.applied ? "Regular loading: Rs. " + p.regular + " | Full-pack discount (" + gpPackLabel(p.pack) + "): Rs. " + p.discount : "";
+  }
   let selectedGames = [];
 
   try {
@@ -1583,13 +1635,23 @@
       const name = document.createElement("span");
       name.className = "game-name";
       name.textContent = displayName;
+      const nameRow = document.createElement("div");
+      nameRow.className = "gp-game-name-row";
+      const coverButton = document.createElement("button");
+      coverButton.type = "button";
+      coverButton.className = "gp-cover-button";
+      coverButton.dataset.gpCoverName = game.name;
+      coverButton.setAttribute("aria-label", "Hold to preview cover for " + displayName);
+      coverButton.title = "Press and hold to preview game cover";
+      coverButton.textContent = "🖼";
+      nameRow.append(coverButton, name);
       const size = document.createElement("span");
       size.className = "game-size";
       size.textContent = `${game.size} GB • ${getGameCategory(game)} • ${playerInfo.label}`;
       const price = document.createElement("span");
       price.style.cssText = "display:block;color:#57e5a0;font-size:12px;font-weight:700;margin-top:3px";
       price.textContent = "₹" + gpGamePrice(game);
-      item.append(name, size);
+      item.append(nameRow, size);
       item.append(price);
       item.onclick = () => toggleGame(index, item);
       item.onkeydown = event => {
@@ -1633,6 +1695,7 @@
   }
 
   function printPlainText() {
+    if (!gpPriceDetails().withinStorage) { alert("Selected games exceed storage."); return; }
     const name = document.getElementById("customerName").value;
     const mobile = document.getElementById("customerMobile").value;
     const totalGames = selectedGames.length;
@@ -1641,12 +1704,15 @@
 
     let content = `Name: ${name}\nMobile: ${mobile}\nTotal Games: ${totalGames} | Total Size: ${totalSize} GB | Loading: Rs. ${gpSelectedPrice()}\n\n${list}\n\nSend this list to Games Planet for installation.`;
 
+    const discountLine = gpDiscountExportLine();
+    if (discountLine) content += "\n\n" + discountLine + "\nFinal loading total: Rs. " + gpSelectedPrice();
     const win = window.open('', '', 'width=800,height=600');
     win.document.write(`<pre style="font-size: 14px; font-family: monospace;">${content}</pre>`);
     win.print();
   }
 
   function saveAsPDF() {
+    if (!gpPriceDetails().withinStorage) { alert("Selected games exceed storage."); return; }
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const name = document.getElementById("customerName").value;
@@ -1659,6 +1725,8 @@
     doc.text(`Name: ${name}`, 10, y); y += 7;
     doc.text(`Mobile: ${mobile}`, 10, y); y += 7;
     doc.text(`Total Games: ${totalGames} | Total Size: ${totalSize} GB | Loading: Rs. ${gpSelectedPrice()}`, 10, y); y += 10;
+    const discountLine = gpDiscountExportLine();
+    if (discountLine) { const lines = doc.splitTextToSize(discountLine, 190); doc.text(lines, 10, y); y += lines.length * 7; }
 
     selectedGames.forEach((i, idx) => {
       const gameLine = `${idx + 1}. ${games[i].name} (${games[i].size} GB) - Rs. ${gpGamePrice(games[i])}`;
@@ -1765,6 +1833,7 @@ updateSummary = function() {
     bar.style.background = "orange";
   }
   label.innerText = `Used: ${selectedSize} GB of ${storage} GB`;
+  gpUpdatePackageSummary();
 };
 
 
@@ -1847,13 +1916,16 @@ function generateExportText() {
     return null;
   }
 
+  if (!gpPriceDetails().withinStorage) { alert("Selected games exceed storage. Remove games or choose larger storage."); return null; }
   selected.sort((a, b) => a.name.localeCompare(b.name));
 
   let message = `Name: ${name}\nMobile: ${mobile}\nTotal Games Selected: ${selected.length}\nTotal Size: ${selected.reduce((s, g) => s + g.size, 0).toFixed(2)} GB\n\n`;
   selected.forEach((g, i) => {
     message += `${i + 1}. ${g.name} (${g.size} GB) - Rs. ${gpGamePrice(g)}\n`;
   });
-  message += `\nTotal loading charges (individual games): Rs. ${gpSelectedPrice()}\nPlease install these games in my USB or device.`;
+  const discountLine = gpDiscountExportLine();
+  if (discountLine) message += "\n" + discountLine + "\n";
+  message += `\nTotal loading charges: Rs. ${gpSelectedPrice()}\nPlease install these games in my USB or device.`;
   return message;
 }
 
@@ -1886,20 +1958,17 @@ function sendEmail() {
 
 <!-- Local cover artwork: no external image service is used at runtime. -->
 <script src="images/cover-catalog.js?v=20261028"></script>
-<script src="cover-preview.js?v=20261028"></script>
+<script src="cover-preview-hold.js?v=20261219"></script>
+
+
 <script>
 (function () {
-  const selectGame = toggleGame;
-  toggleGame = function (index, element) {
-    const wasSelected = selectedGames.includes(index);
-    const result = selectGame.apply(this, arguments);
-    if (!wasSelected && selectedGames.includes(index)) {
-      window.GPCoverPreview.show(games[index].name);
-    } else {
-      window.GPCoverPreview.hide();
-    }
-    return result;
-  };
+  const footer = document.querySelector('.footer');
+  if (!footer) return;
+  const syncFooter = () => document.body.style.setProperty('--gp-fixed-footer-height', footer.offsetHeight + 'px');
+  syncFooter();
+  if ('ResizeObserver' in window) new ResizeObserver(syncFooter).observe(footer);
+  window.addEventListener('resize', syncFooter);
 })();
 </script>
 </html>
