@@ -5,7 +5,6 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
 <title>PS2 Game Selector</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&amp;display=swap" rel="stylesheet"/>
 <style>
     :root { color-scheme: dark; --bg:#080b12; --panel:#121826; --line:#26334b; --blue:#2d7dff; --green:#20c77a; --text:#f6f8fc; --muted:#9ca9bd; }
@@ -84,6 +83,20 @@
     .gp-cover-button:focus-visible { outline:2px solid #2d7dff; outline-offset:2px; }
     .gp-package-summary { background:#153326; border:1px solid #2f805a; color:#c4f5d5; max-width:680px; margin:0 auto 5px; padding:6px 8px; border-radius:8px; font-size:12px; line-height:1.35; text-align:center; }
     .gp-package-summary[hidden] { display:none; }
+
+    /* Keep each game's title, rate, size and cover control in one compact row. */
+    .game-list { grid-template-columns:minmax(0,1fr); gap:6px; }
+    .game-item { display:grid; grid-template-columns:minmax(0,1fr) 62px 82px 32px; align-items:center; column-gap:8px; row-gap:0; padding:7px 9px; }
+    .game-name { min-width:0; margin:0; line-height:1.3; white-space:normal; overflow-wrap:anywhere; font-size:14px; }
+    .game-price { white-space:nowrap; text-align:right; color:#57e5a0; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
+    .game-size { white-space:nowrap; overflow:visible; text-overflow:clip; text-align:right; margin:0; color:#c2cfe3; font-size:11px; line-height:1.2; font-variant-numeric:tabular-nums; }
+    .gp-cover-button { justify-self:end; }
+    .results-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 9px; }
+    .results-row .results-info { margin:0; min-width:0; }
+    .results-row .reset-button { background:#25344c!important; border:1px solid #42536d; color:var(--text); padding:6px 10px; border-radius:7px; font-size:12px; min-height:32px; flex:0 0 auto; }
+    .footer-actions { grid-template-columns:minmax(0,1fr); }
+    @media (max-width:680px) { .game-item { grid-template-columns:minmax(0,1fr) 53px 70px 30px; gap:5px; padding:6px 7px; } .game-name { font-size:13px; } .game-price,.game-size { font-size:11px; } .gp-cover-button { width:30px; height:30px; } }
+    @media (max-width:360px) { .game-item { grid-template-columns:minmax(0,1fr) 49px 65px 28px; gap:4px; padding:6px; } .gp-cover-button { width:28px; height:30px; } .game-price,.game-size { font-size:10px; } }
   </style>
 </head>
 <body>
@@ -136,23 +149,15 @@
 <option value="multi">Multiplayer</option>
 </select>
 </div>
-<div class="results-info" id="resultsInfo"></div>
+<div class="results-row"><div class="results-info" id="resultsInfo"></div><button class="reset-button" id="resetSelection" type="button">Reset Selection</button></div>
 <div class="game-list" id="gameList"></div>
 </main>
 <div class="footer">
 <div class="info-line" id="summaryInfo"></div>
 <div class="gp-package-summary" id="gpPackageSummary" role="status" aria-live="polite" hidden></div>
 <div class="info-line" id="storageBarInfo" style="font-size: 10px; color: #666;"></div>
-<div class="more-menu" id="moreMenu" hidden>
-  <button onclick="printPlainText()">Print</button>
-  <button onclick="saveAsPDF()">PDF</button>
-  <button onclick="sendEmail()">Email</button>
-  <button onclick="sendSMS()">SMS</button>
-</div>
 <div class="footer-actions">
   <button class="whatsapp-primary" onclick="sendWhatsApp()">Send Selected List on WhatsApp</button>
-  <button class="reset-button" id="resetSelection" type="button">Reset Selection</button>
-  <button class="more-button" id="moreButton" type="button" aria-expanded="false" aria-controls="moreMenu">More</button>
 </div>
 </div>
 <script>
@@ -287,8 +292,6 @@
       const name = document.createElement("span");
       name.className = "game-name";
       name.textContent = displayName;
-      const nameRow = document.createElement("div");
-      nameRow.className = "gp-game-name-row";
       const coverButton = document.createElement("button");
       coverButton.type = "button";
       coverButton.className = "gp-cover-button";
@@ -296,18 +299,18 @@
       coverButton.setAttribute("aria-label", "Hold to preview cover for " + displayName);
       coverButton.title = "Press and hold to preview game cover";
       coverButton.textContent = "🖼";
-      nameRow.append(coverButton, name);
       const size = document.createElement("span");
       size.className = "game-size";
-      size.textContent = `${game.sizeLabel} • ${getGameCategory(game)} • ${playerInfo.label}`;
+      size.textContent = game.sizeLabel;
+      size.title = `${size.textContent} • ${getGameCategory(game)} • ${playerInfo.label}`;
       const price = document.createElement("span");
-      price.style.cssText = "display:block;color:#57e5a0;font-size:12px;font-weight:700;margin-top:3px";
+      price.className = "game-price";
       price.textContent = "₹" + gpGamePrice(game);
-      item.append(nameRow, size);
-      item.append(price);
+      item.append(name, price, size, coverButton);
       if (game.size <= 0) { item.setAttribute("aria-disabled", "true"); item.style.opacity = ".5"; }
-      item.onclick = () => toggleGame(index, item);
+      item.onclick = event => { if (!event.target.closest(".gp-cover-button")) toggleGame(index, item); };
       item.onkeydown = event => {
+        if (event.target.closest(".gp-cover-button")) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           toggleGame(index, item);
@@ -348,75 +351,6 @@
       `Total Games: ${totalGames} (${totalGameSize} GB) | Selected: ${selectedCount} (${selectedSize} GB) | Loading total: ₹${gpSelectedPrice().toLocaleString("en-IN")}`;
   }
 
-  function printPlainText() {
-    if (!generateExportText()) return;
-    const name = document.getElementById("customerName").value;
-    const mobile = document.getElementById("customerMobile").value;
-    const totalGames = selectedGames.length;
-    const totalSize = selectedGames.reduce((sum, i) => sum + games[i].size, 0).toFixed(2);
-    let list = selectedGamesByName().map((game, idx) => `${idx + 1}. ${game.name} (${game.size} GB) - Rs. ${gpGamePrice(game)}`).join("\n");
-
-    let content = `Name: ${name}\nMobile: ${mobile}\nTotal Games: ${totalGames} | Total Size: ${totalSize} GB | Loading: Rs. ${gpSelectedPrice()}\n\n${list}\n\nSend this list to Games Planet for installation.`;
-
-    const discountLine = gpDiscountExportLine();
-    if (discountLine) content += "\n\n" + discountLine + "\nFinal loading total: Rs. " + gpSelectedPrice();
-    const win = window.open('', '', 'width=800,height=600');
-    win.document.write(`<pre style="font-size: 14px; font-family: monospace;">${content}</pre>`);
-    win.print();
-  }
-
-  function saveAsPDF() {
-    if (!generateExportText()) return;
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    const name = document.getElementById("customerName").value;
-    const mobile = document.getElementById("customerMobile").value;
-    const totalGames = selectedGames.length;
-    const totalSize = selectedGames.reduce((sum, i) => sum + games[i].size, 0).toFixed(2);
-    let y = 10;
-
-    doc.setFontSize(12);
-    doc.text(`Name: ${name}`, 10, y); y += 7;
-    doc.text(`Mobile: ${mobile}`, 10, y); y += 7;
-    doc.text(`Total Games: ${totalGames} | Total Size: ${totalSize} GB | Loading: Rs. ${gpSelectedPrice()}`, 10, y); y += 10;
-    const discountLine = gpDiscountExportLine();
-    if (discountLine) { const lines = doc.splitTextToSize(discountLine, 190); doc.text(lines, 10, y); y += lines.length * 7; }
-
-    selectedGamesByName().forEach((game, idx) => {
-      const gameLine = `${idx + 1}. ${game.name} (${game.size} GB) - Rs. ${gpGamePrice(game)}`;
-      doc.text(gameLine, 10, y);
-      y += 7;
-      if (y > 280) { doc.addPage(); y = 10; }
-    });
-
-    y += 10;
-    doc.text("Send this list to Games Planet for installation.", 10, y);
-    doc.save("PS2_Game_Selection.pdf");
-  }
-
-  function sendEmail() {
-    const name = document.getElementById("customerName").value;
-    const mobile = document.getElementById("customerMobile").value;
-    let list = selectedGames.map(i => `${i + 1}. ${games[i].name}`).join("%0A");
-    const mailBody = `Name: ${name}%0AMobile: ${mobile}%0AGames Selected:%0A${list}`;
-    window.location.href = `mailto:gamesplanet.7983624797@gmail.com?subject=PS2 Game Selection&body=${mailBody}`;
-  }
-
-  function sendSMS() {
-    const name = document.getElementById("customerName").value;
-    const mobile = document.getElementById("customerMobile").value;
-    let list = selectedGames.map(i => `${i + 1}. ${games[i].name}`).join("%0A");
-    const smsBody = `Name: ${name}%0AMobile: ${mobile}%0AGames:%0A${list}`;
-    window.location.href = `sms:7983624797?body=${smsBody}`;
-  }
-
-  function sendWhatsApp() {
-    const name = document.getElementById("customerName").value;
-    const mobile = document.getElementById("customerMobile").value;
-    let list = selectedGames.map(i => `${i + 1}. ${games[i].name}`).join("%0A");
-    const message = `Name: ${name}%0AMobile: ${mobile}%0AGames Selected:%0A${list}`;
-    window.open(`https://wa.me/917983624797?text=${message}`, '_blank');
-  }
 
   renderGames();
 
@@ -528,31 +462,6 @@ document.getElementById("resetSelection").addEventListener("click", () => {
   updateStorageBar();
 });
 
-const moreMenu = document.getElementById("moreMenu");
-const moreButton = document.getElementById("moreButton");
-let moreHideTimer;
-
-function closeMoreMenu() {
-  moreMenu.hidden = true;
-  moreButton.setAttribute("aria-expanded", "false");
-  clearTimeout(moreHideTimer);
-}
-
-function scheduleMoreMenuHide() {
-  clearTimeout(moreHideTimer);
-  moreHideTimer = setTimeout(closeMoreMenu, 5000);
-}
-
-moreButton.addEventListener("click", () => {
-  const willOpen = moreMenu.hidden;
-  moreMenu.hidden = !willOpen;
-  moreButton.setAttribute("aria-expanded", String(willOpen));
-  if (willOpen) scheduleMoreMenuHide();
-  else clearTimeout(moreHideTimer);
-});
-moreMenu.addEventListener("click", closeMoreMenu);
-moreMenu.addEventListener("pointerenter", () => clearTimeout(moreHideTimer));
-moreMenu.addEventListener("pointerleave", scheduleMoreMenuHide);
 updateSummary();
 updateStorageBar();
 </script><script>
@@ -588,22 +497,6 @@ function sendWhatsApp() {
   window.open(url, "_blank");
 }
 
-function sendSMS() {
-  const message = generateExportText();
-  if (!message) return;
-  const number = "7983624797";
-  const smsUrl = `sms:${number}?body=` + encodeURIComponent(message);
-  window.open(smsUrl, "_blank");
-}
-
-function sendEmail() {
-  const message = generateExportText();
-  if (!message) return;
-  const subject = "My PS2 Game List";
-  const email = "Gamesplanet.7983624797@gmail.com";
-  const mailto = `mailto:${email}?subject=` + encodeURIComponent(subject) + "&body=" + encodeURIComponent(message);
-  window.open(mailto, "_blank");
-}
 </script>
 <script src="https://gamesplanet13.github.io/arcade-accessories-/ps2-style-footer.js?v=20261016-ps2-view"></script></body>
 
