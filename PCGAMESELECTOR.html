@@ -101,6 +101,14 @@
     .gp-budget-hint { background:#153326; border:1px solid #2f805a; color:#c4f5d5; max-width:680px; margin:0 auto 5px; padding:6px 8px; border-radius:8px; font-size:12px; line-height:1.35; text-align:center; }
     .gp-budget-hint[hidden] { display:none; }
     .gp-budget-hint strong { display:block; }
+
+    /* Restore game metadata in the flexible title column; keep price, size and photo fixed. */
+    .game-title-cell { min-width:0; display:flex; flex-direction:column; gap:3px; padding:3px 0; }
+    .game-title-cell .game-name { margin:0; }
+    .game-meta, .game-original { display:block; min-width:0; max-width:100%; color:#aebbd0; font-size:10px; line-height:1.35; margin:0; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-overflow:clip; }
+    .game-original { color:#95a8c3; }
+    .game-item { align-items:start; }
+    .game-item .game-price, .game-item .game-size { padding-top:9px; }
 </style>
 </head>
 <body>
@@ -629,7 +637,13 @@
       coverButton.setAttribute("aria-label","Hold to preview cover for " + displayName);
       coverButton.title = "Press and hold to preview game cover";
       coverButton.textContent = "🖼";
-      item.append(name,price,size,coverButton);
+      const titleCell = document.createElement("div");
+      titleCell.className = "game-title-cell";
+      const meta = document.createElement("span");
+      meta.className = "game-meta";
+      meta.textContent = getGameCategory(game);
+      titleCell.append(name,meta);
+      item.append(titleCell,price,size,coverButton);
       item.onclick = event => { if (!event.target.closest(".gp-cover-button")) toggleGame(index,item); };
       item.onkeydown = event => {
         if (event.target.closest(".gp-cover-button")) return;

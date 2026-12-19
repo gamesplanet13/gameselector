@@ -102,7 +102,15 @@
     .footer-actions { grid-template-columns:minmax(0,1fr); }
     @media (max-width:680px) { .game-item { grid-template-columns:minmax(0,1fr) 53px 70px 30px; gap:5px; padding:6px 7px; } .game-name { font-size:13px; } .game-price,.game-size { font-size:11px; } .gp-cover-button { width:30px; height:30px; } }
     @media (max-width:360px) { .game-item { grid-template-columns:minmax(0,1fr) 49px 65px 28px; gap:4px; padding:6px; } .gp-cover-button { width:28px; height:30px; } .game-price,.game-size { font-size:10px; } }
-  </style>
+  
+    /* Restore game metadata in the flexible title column; keep price, size and photo fixed. */
+    .game-title-cell { min-width:0; display:flex; flex-direction:column; gap:3px; padding:3px 0; }
+    .game-title-cell .game-name { margin:0; }
+    .game-meta, .game-original { display:block; min-width:0; max-width:100%; color:#aebbd0; font-size:10px; line-height:1.35; margin:0; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-overflow:clip; }
+    .game-original { color:#95a8c3; }
+    .game-item { align-items:start; }
+    .game-item .game-price, .game-item .game-size { padding-top:9px; }
+</style>
 </head>
 <body>
 <div class="brand">
@@ -1657,7 +1665,13 @@
       const price = document.createElement("span");
       price.className = "game-price";
       price.textContent = "₹" + gpGamePrice(game);
-      item.append(name, price, size, coverButton);
+      const titleCell = document.createElement("div");
+      titleCell.className = "game-title-cell";
+      const meta = document.createElement("span");
+      meta.className = "game-meta";
+      meta.textContent = `${getGameCategory(game)} • ${playerInfo.label}`;
+      titleCell.append(name,meta);
+      item.append(titleCell, price, size, coverButton);
       item.onclick = event => { if (!event.target.closest(".gp-cover-button")) toggleGame(index, item); };
       item.onkeydown = event => {
         if (event.target.closest(".gp-cover-button")) return;
