@@ -87,6 +87,8 @@
     .gp-cover-button:focus-visible { outline:2px solid #2d7dff; outline-offset:2px; }
     .gp-package-summary { background:#153326; border:1px solid #2f805a; color:#c4f5d5; max-width:680px; margin:0 auto 5px; padding:6px 8px; border-radius:8px; font-size:12px; line-height:1.35; text-align:center; }
     .gp-package-summary[hidden] { display:none; }
+    .gp-console-capacity-note { margin:7px auto 0; padding:6px 4px 0; max-width:680px; border-top:1px solid var(--line); color:#c2cfe3; font-size:11px; line-height:1.4; text-align:center; overflow-wrap:anywhere; }
+    .gp-console-capacity-note strong { color:#f6f8fc; }
   </style>
 </head>
 <body>
@@ -159,6 +161,7 @@
   <button class="reset-button" id="resetSelection" type="button">Reset Selection</button>
   <button class="more-button" id="moreButton" type="button" aria-expanded="false" aria-controls="moreMenu">More</button>
 </div>
+<div class="gp-console-capacity-note" role="note"><strong>PS3 console game-loading limit:</strong> 500GB — up to 400GB games; 1TB — up to 800GB games. Full-pack loading covers these limits, not the entire advertised disk capacity. <span>External USB limits are shown separately in the storage selector.</span></div>
 </div>
 <script>
   const games = [
@@ -1925,7 +1928,7 @@ function generateExportText() {
   });
   const discountLine = gpDiscountExportLine();
   if (discountLine) message += "\n" + discountLine + "\n";
-  message += `\nTotal loading charges: Rs. ${gpSelectedPrice()}\nPlease install these games in my USB or device.`;
+  message += `\nTotal loading charges: Rs. ${gpSelectedPrice()}\nPlease install these games in my USB or device.\n\nSelected storage: ${document.getElementById("storageProfile").selectedOptions[0].textContent.trim()}\nMaximum game-loading capacity: ${getStorageLimit()} GB.`;
   return message;
 }
 
